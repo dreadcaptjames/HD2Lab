@@ -93,7 +93,8 @@ def main() -> None:
     data = {}
     version = None
     for group in ITEMS:
-        response = json.loads(download(BASE + "/v1/" + group + ".json"))
+        api_group = "armors" if group == "armor" else group
+        response = json.loads(download(BASE + "/v1/" + api_group + ".json"))
         data[group] = {entry["name"]: entry for entry in response.get("data", [])}
         version = response.get("meta", {}).get("dataVersion", version)
 
@@ -107,7 +108,7 @@ def main() -> None:
                 missing.append(name)
                 continue
             # Keep the original wiki-based identification to avoid wrong costumes.
-            work.append((item_id, group, image["url"]))
+            work.append((item_id, "armors" if group == "armor" else group, image["url"]))
 
     success = {}
     errors = []
