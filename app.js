@@ -51,7 +51,7 @@ async function loadDecemberArtwork(){
   }catch(_error){/* Optional local art cache. */}
   for(const [id,path] of Object.entries(cached)){
     if(!Object.values(DB).some(items=>items.some(item=>item.id===id)))continue;
-    if(!/^[a-zA-Z0-9_-]+\\.webp$/.test(path))continue;
+    if(!/^[a-zA-Z0-9_-]+\.webp$/.test(path))continue;
     decemberArtworkUrls[id]='./assets/december/'+encodeURIComponent(path);
   }
   for(const [id,url] of Object.entries(window.HD2_DECEMBER_GEAR?.remoteArt||{})){
@@ -174,12 +174,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const has=(items,t)=>items.some(x=>x.tags.includes(t));
 function analyze(){const missing=['armor','primary','secondary','throwable','booster'].filter(k=>!state[k]).map(k=>labels[k]);state.strats.forEach((s,i)=>{if(!s)missing.push('Stratagem '+(i+1))});if(missing.length){toast('Fill these slots first: '+missing.join(', '),true);$('#insights').innerHTML=`<div class="insight warn"><span class="mark">!</span><div><strong>Incomplete loadout</strong><p>Choose ${missing.join(', ')} to evaluate a complete nine-slot kit.</p></div></div>`;$('#status').textContent='INCOMPLETE';return;}
 const armor=byId[state.armor],primary=byId[state.primary],secondary=byId[state.secondary],grenade=byId[state.throwable],booster=byId[state.booster],strats=state.strats.map(x=>byId[x]);const all=[armor,primary,secondary,grenade,booster,...strats],n=t=>all.find(x=>x.id===t), support=strats.find(x=>x.cat==='Support weapon'),backpack=strats.find(x=>x.cat==='Backpack');
-if(primary?.tags?.includes('shieldHazard') && armor?.passive==='Personal Shield'){
-  // Dune Lasgun blasts react to Personal Shield; keep this warning separate from
-  // heuristic score so users see the actual documented loadout hazard.
-  const hint='WARNING: CE-96 Lasgun hits on Personal Shields may cause a deadly explosion; your armor uses Personal Shield.';
-  console.warn('[HD2Lab] '+hint);
-}
+
 const sum=Array.from({length:6},(_,i)=>all.reduce((v,x)=>v+x.c[i],0));
 const frontFactors={bugs:[1.08,1.4,.89,.95,1.0,1.01],bots:[1.45,.81,1.4,1.15,1.35,1],squids:[1.1,1.22,1.22,1.13,1.12,1],mixed:[1.2,1.2,1.2,1.2,1.1,1.08]}[state.front];
 const missionFactors={general:[1,1,1,1,1,1],blitz:[1,1,1,1.42,.87,1.05],defense:[1.17,1.4,1.15,.84,1.2,.99],objectives:[1.15,.96,1.15,1.38,1,1],stealth:[.91,.89,.9,1.19,1.05,1.12]}[state.mission];
@@ -189,6 +184,14 @@ let metrics=sum.map((total,i)=>clamp(Math.round(100*(1-Math.exp(-total/(baseTarg
 if(state.party==='solo'){metrics[4]=clamp(metrics[4]-7,0,100);metrics[5]=clamp(metrics[5]-5,0,100);}
 const insights=[],bonuses=[];let synergy=0,penalty=0;
 const add=(type,title,body)=>insights.push({type,title,body});const bonus=(pts,title,body)=>{synergy+=pts;bonuses.push({type:'good',title,body})};
+if(primary?.tags?.includes('shieldHazard')&&armor?.passive==='Personal Shield'){
+  penalty+=10;
+  add('warn','Lasgun / Personal Shield hazard','The CE-96 Lasgun can trigger a dangerous blast when its beam strikes a Personal Shield, including a squadmate’s shield. Choose your angles carefully.');
+}
+if(booster?.tags?.includes('frvSupport')){
+  add('good','Shared FRV support','This booster unlocks a squad-wide vehicle call-in without taking one of your four stratagem slots.');
+  if(armor?.passive==='Kinetic Displacement Mitigation')bonus(3,'High-speed survivability','Kinetic Displacement Mitigation adds impact, fire and limb resistance for risky FRV deployments.');
+}
 const supports=strats.filter(x=>x.cat==='Support weapon');
 const backpacks=strats.filter(x=>x.cat==='Backpack');
 const duplicates=[...new Set(state.strats.filter((id,i)=>state.strats.indexOf(id)!==i))];
