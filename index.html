@@ -404,9 +404,9 @@ html[data-hd2-theme] .picker-controls .filters::-webkit-scrollbar-thumb:hover{ba
     const badge=document.createElement('div');
     badge.id='scopeWarbondBadge';
     badge.className='intel-card';
-    badge.setAttribute('aria-label','Scope of Authority Warbond loaded');
+    badge.setAttribute('aria-label','December 2026 Warbond equipment loaded');
     badge.style.cssText='border:1px solid rgba(250,203,71,.45);background:linear-gradient(115deg,rgba(59,47,22,.98),rgba(20,29,38,.98))';
-    badge.innerHTML='<span class="intel-symbol" aria-hidden="true">⌖</span><div><small>NEW WARBOND / OCT 20</small><strong>SCOPE OF AUTHORITY</strong><span class="intel-sub">7 new loadout items · search “scope” in gear pickers</span></div>';
+    badge.innerHTML='<span class="intel-symbol" aria-hidden="true">⌖</span><div><small>NEW EQUIPMENT / DEC 8 + 15</small><strong>HELLDRIVERS + DESERT LEGIONNAIRES</strong><span class="intel-sub">13 new loadout items · check every armory category</span></div>';
     strip.appendChild(badge);
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showConfirmation,{once:true});
@@ -414,6 +414,8 @@ html[data-hd2-theme] .picker-controls .filters::-webkit-scrollbar-thumb:hover{ba
   console.info('[HD2Lab] Scope of Authority ready:',inserted,'new entries;',window.HD2_SCOPE_OF_AUTHORITY.total,'total catalog entries');
 })();
 </script>
-<script src="./report-pdf.js?v=november-gear-335" defer></script>
-<script src="./app.js?v=november-gear-335" defer></script>
+<!-- New playable equipment released December 8 and 15, 2026. -->
+<script src="./december-gear.js?v=2026-12-15-348"></script>
+<script src="./report-pdf.js?v=2026-12-15-348" defer></script>
+<script src="./app.js?v=2026-12-15-348" defer></script>
 </body></html>
