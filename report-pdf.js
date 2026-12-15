@@ -128,11 +128,19 @@
     const xrefPos=offset;let str=`xref\n0 ${objects.length}\n0000000000 65535 f \n`;for(let i=1;i<xref.length;i++)str+=`${String(xref[i]).padStart(10,'0')} 00000 n \n`;str+=`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;parts.push(enc.encode(str));
     return new Blob(parts,{type:'application/pdf'});
   }
-  async function createPdf(d){const logo=await loadLogo(d.logoUrl);const icons=Object.create(null);await Promise.all([
-  ...(d.strats||[]).filter(Boolean).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=await loadLogo('./assets/stratagems/'+encodeURIComponent(item.id)+'.svg');}),
-  ...(d.booster?[d.booster]:[]).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=await loadLogo('./assets/boosters/'+encodeURIComponent(item.id)+'.svg');}),
-  ...(d.armor?[d.armor]:[]).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=await loadLogo(window.HD2_ARMOR_IMAGES?.[item.id]);}),
-  ...['primary','secondary','throwable'].filter(type=>d[type]).map(async type=>{const item=d[type];if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=type==='primary'&&item.id==='primary-ar23lliberatorlegacy' ? (await loadLogo('./assets/equipment/primary/'+encodeURIComponent(item.id)+'.webp') || await loadLogo('https://helldivers-api.dionatha.com.br/images/v1/weapons/ar-23l-liberator-legacy.54dcb21e.webp')) : await loadLogo('./assets/equipment/'+type+'/'+encodeURIComponent(item.id)+'.png');})
+  async function createPdf(d){const logo=await loadLogo(d.logoUrl);const icons=Object.create(null);
+    const newGearIds=new Set(Object.values(window.HD2_DECEMBER_GEAR?.additions||{}).flat().map(item=>item.id));
+    const loadNewArt=async item=>{
+      if(!item||!newGearIds.has(item.id))return null;
+      const local=window.HD2_DECEMBER_ART?.[item.id];
+      const remote=window.HD2_DECEMBER_GEAR?.remoteArt?.[item.id];
+      return (local ? await loadLogo(local) : null) || (remote&&remote!==local ? await loadLogo(remote) : null);
+    };
+    await Promise.all([
+  ...(d.strats||[]).filter(Boolean).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=(await loadNewArt(item)) || await loadLogo('./assets/stratagems/'+encodeURIComponent(item.id)+'.svg');}),
+  ...(d.booster?[d.booster]:[]).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=(await loadNewArt(item)) || await loadLogo('./assets/boosters/'+encodeURIComponent(item.id)+'.svg');}),
+  ...(d.armor?[d.armor]:[]).map(async item=>{if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=await loadLogo(window.HD2_ARMOR_IMAGES?.[item.id] || (newGearIds.has(item.id)?'./assets/armor/'+encodeURIComponent(item.id)+'.webp':null));}),
+  ...['primary','secondary','throwable'].filter(type=>d[type]).map(async type=>{const item=d[type];if(!/^[a-zA-Z0-9_-]+$/.test(item.id||''))return;icons[item.id]=(await loadNewArt(item)) || (type==='primary'&&item.id==='primary-ar23lliberatorlegacy' ? (await loadLogo('./assets/equipment/primary/'+encodeURIComponent(item.id)+'.webp') || await loadLogo('https://helldivers-api.dionatha.com.br/images/v1/weapons/ar-23l-liberator-legacy.54dcb21e.webp')) : await loadLogo('./assets/equipment/'+type+'/'+encodeURIComponent(item.id)+'.png'));})
 ]);let imgs=analysisPages(d,logo,2);const total=1+imgs.length; // Repaint the page numbers if findings needed extra pages.
     imgs=analysisPages(d,logo,total);return pdfFromCanvases([loadoutPage(d,logo,total,icons),...imgs]);}
   async function download(d){const pdf=await createPdf(d);const url=URL.createObjectURL(pdf),a=document.createElement('a');a.href=url;a.download=`Helldivers2_Loadout_${txt(d.front).replace(/[^a-z0-9]/gi,'_')}_${new Date().toISOString().slice(0,10)}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return pdf;}
