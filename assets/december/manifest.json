@@ -1,0 +1,18 @@
+{
+  "source": "https://helldivers-api.dionatha.com.br",
+  "sourceVersion": "2026-12-15.54686b9d",
+  "images": {
+    "booster-frvsupportgunner": "booster-frvsupportgunner.webp",
+    "booster-frvsupportincinerator": "booster-frvsupportincinerator.webp",
+    "booster-frvsupportsupply": "booster-frvsupportsupply.webp",
+    "primary-las22shear": "primary-las22shear.webp",
+    "strat-bom30stoneburner": "strat-bom30stoneburner.webp",
+    "throwable-be3hive": "throwable-be3hive.webp"
+  },
+  "notYetPublished": [
+    "CE-96 Lasgun",
+    "CQC-63 Crysknife",
+    "DI-2 Shield Piercer"
+  ],
+  "failedDownloads": []
+}

@@ -1,6 +1,6 @@
 {
   "source": "https://helldivers-api.dionatha.com.br/v1/armors.json",
-  "sourceVersion": "2026-11-12.12c2cb2d",
+  "sourceVersion": "2026-12-15.54686b9d",
   "images": {
     "af91": "af91.webp",
     "armor-a35recon": "armor-a35recon.webp",
@@ -60,11 +60,15 @@
     "armor-ie3martyr": "armor-ie3martyr.webp",
     "armor-ie57hellbent": "armor-ie57hellbent.webp",
     "armor-kdm500outrider": "armor-kdm500outrider.webp",
+    "armor-kdm73dragoon": "armor-kdm73dragoon.webp",
+    "armor-kdm763pacesetter": "armor-kdm763pacesetter.webp",
     "armor-o2heavyoperator": "armor-o2heavyoperator.webp",
     "armor-o3freespirit": "armor-o3freespirit.webp",
     "armor-o44bondedpilot": "armor-o44bondedpilot.webp",
     "armor-ph202twigsnapper": "armor-ph202twigsnapper.webp",
     "armor-ph9predator": "armor-ph9predator.webp",
+    "armor-ps01interplanetarysoldier": "armor-ps01interplanetarysoldier.webp",
+    "armor-ps26deathcommando": "armor-ps26deathcommando.webp",
     "armor-re1861paradecommander": "armor-re1861paradecommander.webp",
     "armor-re2310honoraryguard": "armor-re2310honoraryguard.webp",
     "armor-rs100sanctioner": "armor-rs100sanctioner.webp",
