@@ -1,0 +1,36 @@
+name: Cache December 2026 equipment artwork
+
+on:
+  push:
+    paths:
+      - december-gear.js
+      - scripts/sync-december-gear.py
+      - .github/workflows/sync-december-gear.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the latest code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Cache wiki-matched gear art
+        run: python scripts/sync-december-gear.py
+      - name: Commit cached gear images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/armor/ assets/december/
+          if ! git diff --cached --quiet; then
+            git commit -m "assets: cache December Helldrivers and Desert Legionnaires renders"
+            git push
+          fi
