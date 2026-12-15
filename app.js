@@ -34,7 +34,34 @@ window.HD2_ARMOR_IMAGES=armorArtworkUrls;
 // The Liberty Day reward uses a WebP render; all earlier armory equipment uses PNG.
 const legacyRifleId='primary-ar23lliberatorlegacy';
 const legacyRifleCdn='https://helldivers-api.dionatha.com.br/images/v1/weapons/ar-23l-liberator-legacy.54dcb21e.webp';
+// New Warbond artwork is loaded from locally cached WebP images when present.
+const decemberArtworkUrls=Object.create(null);
+window.HD2_DECEMBER_ART=decemberArtworkUrls;
+function decemberArtworkMarkup(item,type){
+  const url=decemberArtworkUrls[item.id];
+  if(!url)return null;
+  const cls=type==='booster'?'booster-icon-image':type==='strat'?'stratagem-icon-image':'equipment-render-image';
+  return '<img class="'+cls+' december-gear-image" data-gear-id="'+item.id+'" data-category="'+type+'" src="'+url+'" alt="" loading="lazy" decoding="async">';
+}
+async function loadDecemberArtwork(){
+  let cached={};
+  try{
+    const response=await fetch('./assets/december/manifest.json?v=december-2026-1',{cache:'no-cache'});
+    if(response.ok)cached=(await response.json()).images||{};
+  }catch(_error){/* Optional local art cache. */}
+  for(const [id,path] of Object.entries(cached)){
+    if(!Object.values(DB).some(items=>items.some(item=>item.id===id)))continue;
+    if(!/^[a-zA-Z0-9_-]+\\.webp$/.test(path))continue;
+    decemberArtworkUrls[id]='./assets/december/'+encodeURIComponent(path);
+  }
+  for(const [id,url] of Object.entries(window.HD2_DECEMBER_GEAR?.remoteArt||{})){
+    if(!decemberArtworkUrls[id]&&url.startsWith('https://helldivers-api.dionatha.com.br/images/v1/'))decemberArtworkUrls[id]=url;
+  }
+  renderSlots();
+  if(pickerTarget)renderPicker();
+}
 function equipmentIconMarkup(item,type){
+  if(item){const art=decemberArtworkMarkup(item,type);if(art)return art;}
   if(type==='primary'&&item?.id===legacyRifleId)
     return '<img class="equipment-render-image new-gear-render-image" src="./assets/equipment/primary/'+legacyRifleId+'.webp" alt="" loading="lazy" decoding="async">';
   if(type==='armor'&&item&&armorArtworkUrls[item.id])
@@ -147,6 +174,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const has=(items,t)=>items.some(x=>x.tags.includes(t));
 function analyze(){const missing=['armor','primary','secondary','throwable','booster'].filter(k=>!state[k]).map(k=>labels[k]);state.strats.forEach((s,i)=>{if(!s)missing.push('Stratagem '+(i+1))});if(missing.length){toast('Fill these slots first: '+missing.join(', '),true);$('#insights').innerHTML=`<div class="insight warn"><span class="mark">!</span><div><strong>Incomplete loadout</strong><p>Choose ${missing.join(', ')} to evaluate a complete nine-slot kit.</p></div></div>`;$('#status').textContent='INCOMPLETE';return;}
 const armor=byId[state.armor],primary=byId[state.primary],secondary=byId[state.secondary],grenade=byId[state.throwable],booster=byId[state.booster],strats=state.strats.map(x=>byId[x]);const all=[armor,primary,secondary,grenade,booster,...strats],n=t=>all.find(x=>x.id===t), support=strats.find(x=>x.cat==='Support weapon'),backpack=strats.find(x=>x.cat==='Backpack');
+if(primary?.tags?.includes('shieldHazard') && armor?.passive==='Personal Shield'){
+  // Dune Lasgun blasts react to Personal Shield; keep this warning separate from
+  // heuristic score so users see the actual documented loadout hazard.
+  const hint='WARNING: CE-96 Lasgun hits on Personal Shields may cause a deadly explosion; your armor uses Personal Shield.';
+  console.warn('[HD2Lab] '+hint);
+}
 const sum=Array.from({length:6},(_,i)=>all.reduce((v,x)=>v+x.c[i],0));
 const frontFactors={bugs:[1.08,1.4,.89,.95,1.0,1.01],bots:[1.45,.81,1.4,1.15,1.35,1],squids:[1.1,1.22,1.22,1.13,1.12,1],mixed:[1.2,1.2,1.2,1.2,1.1,1.08]}[state.front];
 const missionFactors={general:[1,1,1,1,1,1],blitz:[1,1,1,1.42,.87,1.05],defense:[1.17,1.4,1.15,.84,1.2,.99],objectives:[1.15,.96,1.15,1.38,1,1],stealth:[.91,.89,.9,1.19,1.05,1.12]}[state.mission];
@@ -503,9 +536,15 @@ $('#factions').addEventListener('click',e=>{const b=e.target.closest('[data-fron
 document.addEventListener('click',e=>{const slot=e.target.closest('.slot[data-type]');if(slot)openPicker(slot.dataset.type,Number(slot.dataset.idx));const t=e.target.closest('[data-template]');if(t)applyTemplate(t.dataset.template);});
 $('#evaluateBtn').addEventListener('click',analyze);$('#exportBtn').addEventListener('click',exportBuildPdf);$('#copyBtn').addEventListener('click',copyBuild);$('#resetBtn').addEventListener('click',()=>{Object.assign(state,{front:'bugs',mission:'general',party:'squad',difficulty:7,armor:null,primary:null,secondary:null,throwable:null,booster:null,strats:[null,null,null,null]});$('#mission').value='general';$('#party').value='squad';$('#difficulty').value='7';$('#diffVal').textContent='7';$('#diffName').textContent='— SUICIDE MISSION';renderFronts();resetRandomizerRules();invalidate();toast('Build cleared.');});
 $('#closeModal').addEventListener('click',closePicker);$('#modal').addEventListener('mousedown',e=>{if(e.target===$('#modal'))closePicker()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pickerTarget)closePicker()});$('#search').addEventListener('input',e=>{pickerQuery=e.target.value.trim().toLowerCase();renderPicker()});$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(b){pickerFilter=b.dataset.filter;renderPicker()}});$('#pickerList').addEventListener('click',e=>{const clear=e.target.closest('[data-clear]');if(clear){const {type,idx}=pickerTarget;if(type==='strat')state.strats[idx]=null;else state[type]=null;closePicker();invalidate();return}const b=e.target.closest('[data-pick]');if(b)choose(b.dataset.pick)});
-$('#catalogCount').textContent=Object.values(DB).reduce((n,list)=>n+list.length,0)+' ITEMS';renderFronts();renderSlots();renderBars([0,0,0,0,0,0]);loadArmorArtwork();
+$('#catalogCount').textContent=Object.values(DB).reduce((n,list)=>n+list.length,0)+' ITEMS';renderFronts();renderSlots();renderBars([0,0,0,0,0,0]);loadArmorArtwork();loadDecemberArtwork();
 document.addEventListener('error',event=>{
   const el=event.target;
+  if(el?.matches?.('img.december-gear-image')){
+    const fallback=window.HD2_DECEMBER_GEAR?.remoteArt?.[el.dataset.gearId];
+    if(fallback&&el.src!==fallback){el.src=fallback;return;}
+    el.outerHTML=svg(iconFor(byId[el.dataset.gearId],el.dataset.category));
+    return;
+  }
   if(el?.matches?.('img.new-gear-render-image')){
     if(el.dataset.cdnFallback!=='tried'){el.dataset.cdnFallback='tried';el.src=legacyRifleCdn;return;}
     el.outerHTML=svg('rifle');return;
